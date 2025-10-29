@@ -14,16 +14,32 @@ export default function NewPost() {
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      console.log("Post created:", {
+    fetch("http://localhost:3000/posts", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
         posterName: posterName.trim(),
         content: content.trim(),
-        id: Date.now().toString(),
-        createdAt: new Date().toISOString()
+      }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to create post");
+        }
+        return response.json();
+      })
+      .then(() => {
+        alert("Post created successfully!");
+        router.push("/");
+      })
+      .catch((err) => {
+        alert("Failed to create post: " + (err instanceof Error ? err.message : "Unknown error"));
+      })
+      .finally(() => {
+        setIsSubmitting(false);
       });
-      alert("Post created successfully!");
-      router.push("/");
-    }, 1000);
   }
 
   return (

@@ -86,34 +86,48 @@ export default function PostDetails() {
   useEffect(() => {
     if (!postId) return;
 
-    function loadPost() {
+    async function loadPost() {
       setLoading(true);
 
-      setTimeout(() => {
-        const foundPost = hardcodedPosts.find(p => p.id === postId);
-
-        if (foundPost) {
-          setPost(foundPost);
-
-          if (foundPost.replyToId) {
-            const replyToPostData = hardcodedPosts.find(p => p.id === foundPost.replyToId);
-            setReplyToPost(replyToPostData || null);
-          }
-        } else {
-          router.push("/");
+      try {
+        const response = await fetch(`http://localhost:3000/posts/${postId}`);
+        if (!response.ok) {
+          throw new Error("Post not found");
         }
+        const foundPost = await response.json();
+        setPost(foundPost);
 
+        if (foundPost.replyToId) {
+          const replyToResponse = await fetch(`http://localhost:3000/posts/${foundPost.replyToId}`);
+          if (replyToResponse.ok) {
+            const replyToPostData = await replyToResponse.json();
+            setReplyToPost(replyToPostData);
+          }
+        }
+      } catch (err) {
+        router.push("/");
+      } finally {
         setLoading(false);
-      }, 500);
+      }
     }
 
     loadPost();
   }, [postId, router]);
 
-  function handleDelete() {
+  async function handleDelete() {
     if (confirm("Are you sure you want to delete this post?")) {
-      alert("Post deleted successfully");
-      router.push("/");
+      try {
+        const response = await fetch(`http://localhost:3000/posts/${post?.id}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          throw new Error("Failed to delete post");
+        }
+        alert("Post deleted successfully");
+        router.push("/");
+      } catch (err) {
+        alert("Failed to delete post: " + (err instanceof Error ? err.message : "Unknown error"));
+      }
     }
   }
 

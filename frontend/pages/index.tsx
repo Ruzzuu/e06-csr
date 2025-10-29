@@ -62,23 +62,41 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  function loadPosts() {
+  async function loadPosts() {
     setLoading(true);
     setError(null);
-    setTimeout(() => {
-      setPosts(hardcodedPosts);
+    try {
+      const response = await fetch("http://localhost:3000/posts");
+      if (!response.ok) {
+        throw new Error("Failed to fetch posts");
+      }
+      const data = await response.json();
+      setPosts(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
       setLoading(false);
-    }, 500);
+    }
   }
 
   useEffect(() => {
     loadPosts();
   }, []);
 
-  function handleDelete(id: string) {
+  async function handleDelete(id: string) {
     if (confirm("Are you sure?")) {
-      setPosts(prevPosts => prevPosts.filter(post => post.id !== id));
-      alert("Deleted successfully.");
+      try {
+        const response = await fetch(`http://localhost:3000/posts/${id}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) {
+          throw new Error("Failed to delete post");
+        }
+        setPosts(prevPosts => prevPosts.filter(post => post.id !== id));
+        alert("Deleted successfully.");
+      } catch (err) {
+        alert("Failed to delete post: " + (err instanceof Error ? err.message : "Unknown error"));
+      }
     }
   }
 
